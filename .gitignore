@@ -44,6 +44,7 @@ next-env.d.ts
 storybook-static
 cypress/screenshots
 cypress/videos
+cypress/downloads
 *storybook.log
 
 # real API checkout in CI (e2e-real-api)

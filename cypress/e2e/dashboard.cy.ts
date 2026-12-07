@@ -1,4 +1,4 @@
-// Stories 5.1 and 5.2: the manager's portfolio dashboard, table alternatives and date range.
+// Stories 5.1, 5.2 and 5.4: the manager's portfolio dashboard, table alternatives, date range and csv export.
 describe("manager dashboard", () => {
   it("shows the seeded portfolio numbers and a table alternative", () => {
     cy.signInAs("manager");
@@ -39,6 +39,30 @@ describe("manager dashboard", () => {
 
     cy.reload();
     cy.findByRole("radio", { name: "30 days" }).should("have.attr", "aria-checked", "true");
+  });
+
+  it("downloads a panel's table as csv", () => {
+    cy.signInAs("manager");
+    cy.visitFresh("/dashboard?days=14");
+    cy.findByRole("region", { name: "Open by building" })
+      .findByRole("button", { name: "Download Open by building as CSV" })
+      .click();
+    cy.readFile("cypress/downloads/keyway-open-by-building.csv").then((text: string) => {
+      const lines = text
+        .replace(/^\uFEFF/, "")
+        .trimEnd()
+        .split("\r\n");
+      expect(lines[0]).to.eq("Building,New,Triaged,Scheduled,In progress,Total");
+      expect(lines.slice(1).map((line) => line.split(",").at(-1))).to.deep.equal(["7", "7", "6"]);
+    });
+
+    cy.findByRole("region", { name: "Request volume, last 14 days" })
+      .findByRole("button", { name: "Download Request volume, last 14 days as CSV" })
+      .click();
+    cy.readFile("cypress/downloads/keyway-request-volume-last-14-days.csv")
+      .then((text: string) => text.trimEnd().split("\r\n"))
+      .should("have.length", 15);
+    cy.checkPageA11y();
   });
 
   it("is blocked for coordinators in the route and the api", () => {
