@@ -22,3 +22,17 @@ export function csvFileName(title: string) {
     .replace(/^-|-$/g, "");
   return `keyway-${slug || "export"}.csv`;
 }
+
+/** Saves a CSV file in the browser. The BOM makes Excel read it as UTF-8. */
+export function downloadCsv(fileName: string, csv: string) {
+  const url = URL.createObjectURL(new Blob(["﻿", csv], { type: "text/csv;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  link.hidden = true;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  // Revoke after the click has handed the file to the browser.
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+}
