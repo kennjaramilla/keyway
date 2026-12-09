@@ -61,6 +61,34 @@ describe("GET /api/requests and /api/requests/:id", () => {
     expect(await status(api.get("/requests/req_001", requestSchema))).toBe(200);
   });
 
+  it("undoes a start the same coordinator just made, back to scheduled", async () => {
+    signInAs("coordinator");
+    await post("/requests/req_023/start");
+    const undone = await post("/requests/req_023/undo-start");
+    expect(undone).toMatchObject({ status: "scheduled", visitWindow: expect.any(Object) });
+    expect(undone.timeline.at(-1)).toMatchObject({
+      type: "start_undone",
+      fromStatus: "in_progress",
+      toStatus: "scheduled",
+      actorId: "usr_coord_grace",
+    });
+    expect(await status(post("/requests/req_023/undo-start"))).toBe(409);
+  });
+
+  it("undoes a start only within a minute, by the same coordinator, before anything else", async () => {
+    signInAs("coordinator");
+    // KW-1017 was started days ago.
+    const late = await post("/requests/req_017/undo-start").catch((caught: ApiError) => caught);
+    expect(late).toMatchObject({ status: 409, problem: { code: "UNDO_WINDOW_CLOSED" } });
+    await post("/requests/req_023/start");
+    signInAs("resident");
+    expect(await status(post("/requests/req_023/undo-start"))).toBe(403);
+    signInAs("manager");
+    expect(await status(post("/requests/req_023/undo-start"))).toBe(403);
+    signInAs("usr_coord_theo");
+    expect(await status(post("/requests/req_023/undo-start"))).toBe(404);
+  });
+
   it("requires a session", async () => {
     expect(await status(api.get("/requests", requestListSchema))).toBe(401);
     expect(await status(api.get("/requests/req_001", requestSchema))).toBe(401);
