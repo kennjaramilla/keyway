@@ -84,4 +84,20 @@ describe("requests list", () => {
       .and("contain.text", "The light buzzes again at night.");
     cy.checkPageA11y();
   });
+
+  it("lets a coordinator undo Mark in progress from the toast", () => {
+    cy.signInAs("coordinator");
+    cy.visitFresh("/requests/req_023");
+    cy.findByRole("button", { name: "Mark in progress" }).click();
+    cy.findByText("KW-1023 marked in progress").should("be.visible");
+    cy.findByRole("button", { name: "Undo" }).click();
+    cy.findByText("KW-1023 moved back to scheduled").should("be.visible");
+    cy.findByRole("button", { name: "Mark in progress" }).should("be.visible");
+    cy.findByRole("list", { name: "Timeline" })
+      .findAllByRole("listitem")
+      .last()
+      .should("contain.text", "Start undone")
+      .and("contain.text", "In progress → Scheduled");
+    cy.checkPageA11y();
+  });
 });
