@@ -10,6 +10,7 @@ const EVENT_LABELS: Record<TimelineEvent["type"], string> = {
   scheduled: "Visit scheduled",
   rescheduled: "Visit rescheduled",
   started: "Work started",
+  start_undone: "Start undone",
   resolved: "Resolved",
   note: "Note added",
   cancelled: "Cancelled",

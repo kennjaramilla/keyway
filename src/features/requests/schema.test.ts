@@ -1,5 +1,6 @@
 import {
   canStillReopen,
+  canUndoStart,
   isOpenStatus,
   isOverdue,
   makeRequestCreateSchema,
@@ -111,6 +112,29 @@ describe("status machine", () => {
     );
     expect(canStillReopen({ status: "in_progress", resolvedAt: null })).toBe(false);
     expect(nextStatus("resolved", "request:reopen")).toBe("in_progress");
+  });
+
+  it("lets only the person who started a request undo it, within a minute and before anything else", () => {
+    const startedAt = "2026-10-19T12:00:00Z";
+    const started = {
+      id: "evt_1",
+      type: "started" as const,
+      at: startedAt,
+      actorId: "usr_coord_grace",
+    };
+    const request = { status: "in_progress" as const, timeline: [started] };
+    const at = (iso: string) => new Date(iso);
+    expect(canUndoStart(request, "usr_coord_grace", at("2026-10-19T12:01:00Z"))).toBe(true);
+    expect(canUndoStart(request, "usr_coord_grace", at("2026-10-19T12:01:01Z"))).toBe(false);
+    expect(canUndoStart(request, "usr_coord_theo", at(startedAt))).toBe(false);
+    const noted = {
+      ...request,
+      timeline: [started, { ...started, id: "evt_2", type: "note" as const }],
+    };
+    expect(canUndoStart(noted, "usr_coord_grace", at(startedAt))).toBe(false);
+    expect(canUndoStart({ ...request, status: "resolved" }, "usr_coord_grace", at(startedAt))).toBe(
+      false,
+    );
   });
 
   it("counts resolved and cancelled requests as closed", () => {
