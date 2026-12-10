@@ -44,6 +44,7 @@ stateDiagram-v2
   Triaged --> Scheduled: schedule visit (vendor required)
   Scheduled --> Scheduled: reschedule / change vendor
   Scheduled --> InProgress: start
+  InProgress --> Scheduled: undo start (same coordinator, within 60s)
   InProgress --> Resolved: resolve (note required)
   Resolved --> InProgress: reopen within 7 days (reason required)
   Cancelled --> [*]

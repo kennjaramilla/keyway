@@ -12,6 +12,7 @@ Status and hand-off notes. Update this file at the end of each work session.
 - Nav: unread message count on the Messages link, named from its visible content (#36; axe rejects an aria-label that doesn't contain the badge text).
 - House rules: `GET /api/rules` and a filterable "Full house rules" card; cited sources link to their section (#37). The assistant is rate limited to 10 questions per person per minute, 429 with `Retry-After` (#38).
 - Refactor: workflow dialogs split into `components/workflow/` (#39).
+- Undo start (2.5): the "marked in progress" toast has Undo, which calls `POST /requests/:id/undo-start` (permission `request:start`). `canUndoStart()` in `requests/schema.ts` is the shared rule: the latest event must be the same user's `started`, at most `UNDO_START_SECONDS` (60) ago, else 409 `UNDO_WINDOW_CLOSED`. It goes back to Scheduled with a `start_undone` event and isn't in `TRANSITIONS`, so no button is offered for it.
 - Repo: `main` is protected by the "protect main" ruleset (PR required, CI checks required). PR titles and merge subjects are sentence case; commit messages stay lowercase.
 
 ## Status (2026-10-19, after QA round 1)

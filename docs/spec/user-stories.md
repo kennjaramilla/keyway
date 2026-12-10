@@ -65,7 +65,7 @@ As a coordinator, I move a request through its workflow from the detail page.
 - Given a vendor is assigned, when I choose "Schedule visit" and enter a valid window, then the status becomes **Scheduled**, the window is shown, and a `scheduled` event is added. Invalid windows (in the past, end before start, longer than 4h) show inline errors.
 - Given **Scheduled**, "Mark in progress" changes the status to **In progress**. Given **In progress**, "Resolve" asks for a resolution note, sets **Resolved** and `resolvedAt`.
 - Only the next valid action is enabled. An invalid transition from the API (409) shows a toast and refreshes the request.
-- Each action shows a toast. Reverting "Mark in progress" via Undo is a P1 nicety.
+- Each action shows a toast. Reverting "Mark in progress" via Undo is a P1 nicety: the toast's Undo moves it back to **Scheduled** and adds a `start_undone` event. Only the coordinator who started it can undo, within 60 seconds and before anything else happens, else the API returns 409.
 
 **2.6 Reschedule. P1** Given **Scheduled**, when I change the window, then the status stays the same and a `rescheduled` event is added.
 **2.7 Queue: urgency/category filters and text search. P1**
