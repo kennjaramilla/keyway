@@ -50,6 +50,8 @@ Status and hand-off notes. Update this file at the end of each work session.
 
 - Coordinator reassignment (1.5): `GET /buildings/coverage` and `POST /buildings/:id/coordinator { fromId, toId }`, manager only (`building:assign-coordinator`). `reassignmentConflict()` in `buildings/schema.ts` is the shared rule (409 `NOT_ASSIGNED`, `ALREADY_ASSIGNED`, `LAST_BUILDING`: a coordinator keeps at least one building so they can still sign in). The building's open requests move to the new coordinator; closed ones and existing chats keep the old one. The losing coordinator's session falls back to their first building on the next fetch. UI: `CoordinatorCoverage` card under the dashboard.
 
+- Dashboard CSV export (5.4): every `ChartPanel` has a "Download CSV" icon button (`Download <title> as CSV`) that saves its table rows, client side, so no contract change. `src/lib/csv.ts` builds RFC 4180 CSV (CRLF, quoting, a `'` before formula-like text) and saves it with a UTF-8 BOM; table cells are now `string | number`. Cypress reads the file from `cypress/downloads` (git-ignored).
+
 **Next:**
 
 - The queue already renders as cards below `md` (6.4).
