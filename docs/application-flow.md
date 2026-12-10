@@ -4,11 +4,11 @@ How Keyway works end to end: who does what, how data moves, and the rules that k
 
 ## Roles and their flows
 
-| Role                 | Signs in to  | Main flow                                                                                                                                                                                                   |
-| -------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Resident**         | `/requests`  | Submit a request for their own unit (`/requests/new`), follow its status and timeline, message the coordinator on the request, ask the house-rules assistant for their building.                            |
-| **Coordinator**      | `/requests`  | Work the queue for the active building (filters, search, sort in the URL), open a request, triage, assign a vendor, schedule a visit window, mark in progress, resolve; message residents; switch building. |
-| **Property manager** | `/dashboard` | See the portfolio: open requests by building, time to resolve, overdue by urgency, coordinator workload (each chart has a table view). Browse requests per building and ask the assistant.                  |
+| Role                 | Signs in to  | Main flow                                                                                                                                                                                                     |
+| -------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Resident**         | `/requests`  | Submit a request for their own unit (`/requests/new`), follow its status and timeline, message the coordinator on the request, ask the house-rules assistant for their building.                              |
+| **Coordinator**      | `/requests`  | Work the queue for the active building (filters, search, sort in the URL), open a request, triage, assign a vendor, schedule a visit window, mark in progress, resolve; message residents; switch building.   |
+| **Property manager** | `/dashboard` | See the portfolio: open requests by building, time to resolve, overdue by urgency, coordinator workload (each chart has a table view and a CSV download). Browse requests per building and ask the assistant. |
 
 Sign-in is a demo people picker (`src/features/session/components/SignInScreen.tsx`). It sets a session cookie `role.userId.activeBuildingId`. `src/proxy.ts` reads that cookie to gate routes before render: signed-out visitors go to `/sign-in?next=...` (only same-origin `next` values are followed), and a role without access gets the no-access page.
 

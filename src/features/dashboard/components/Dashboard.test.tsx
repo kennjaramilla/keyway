@@ -1,4 +1,5 @@
 import { http, HttpResponse } from "msw";
+import * as csv from "@/lib/csv";
 import { server } from "@/mocks/node";
 import { renderInWorkspace, screen, within } from "@/test/render";
 import { Dashboard } from "./Dashboard";
@@ -78,6 +79,26 @@ describe("Dashboard", () => {
 
     await user.click(within(workload).getByRole("button", { name: "Show chart" }));
     expect(within(workload).queryByRole("table")).not.toBeInTheDocument();
+  });
+
+  it("downloads the seeded workload and the selected range as csv", async () => {
+    const download = vi.spyOn(csv, "downloadCsv").mockImplementation(() => {});
+    const { user } = renderInWorkspace(<Dashboard days={30} />, { as: "manager" });
+    await screen.findByText("Open requests");
+
+    await user.click(screen.getByRole("button", { name: "Download Coordinator workload as CSV" }));
+    const [workloadFile, workloadCsv] = download.mock.calls[0]!;
+    expect(workloadFile).toBe("keyway-coordinator-workload.csv");
+    const [header, grace] = workloadCsv.split("\r\n");
+    expect(header).toBe("Coordinator,New,Triaged,Scheduled,In progress,Total");
+    expect(grace).toMatch(/^Grace Adeyemi,(\d+,){4}14$/);
+
+    await user.click(
+      screen.getByRole("button", { name: "Download Request volume, last 30 days as CSV" }),
+    );
+    const [volumeFile, volumeCsv] = download.mock.calls[1]!;
+    expect(volumeFile).toBe("keyway-request-volume-last-30-days.csv");
+    expect(volumeCsv.trimEnd().split("\r\n")).toHaveLength(31);
   });
 
   it("shows an empty state when there is no data", async () => {

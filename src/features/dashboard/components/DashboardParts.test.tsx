@@ -1,10 +1,11 @@
 import { composeStories } from "@storybook/nextjs-vite";
+import * as csv from "@/lib/csv";
 import { renderWithProviders, screen, within } from "@/test/render";
 import * as brand from "@/components/shell/BrandMark.stories";
 import * as charts from "./Charts.stories";
 import * as lists from "./PortfolioLists.stories";
 
-const { Trend, Donut, DonutNoData, TrendInPanel } = composeStories(charts);
+const { Trend, Donut, DonutNoData, TrendInPanel, BarsInPanel } = composeStories(charts);
 const { Buildings, BuildingWithoutData, Vendors } = composeStories(lists);
 const { OnSidebar } = composeStories(brand);
 
@@ -36,6 +37,16 @@ describe("dashboard parts", () => {
     await user.click(screen.getByRole("button", { name: "Show table" }));
     const table = screen.getByRole("table", { name: "Request volume, last 7 days" });
     expect(within(table).getAllByRole("row")).toHaveLength(8);
+  });
+
+  it("downloads the panel's table as a csv named after its title", async () => {
+    const download = vi.spyOn(csv, "downloadCsv").mockImplementation(() => {});
+    const { user } = renderWithProviders(<BarsInPanel />);
+    await user.click(screen.getByRole("button", { name: "Download Overdue by urgency as CSV" }));
+    expect(download).toHaveBeenCalledWith(
+      "keyway-overdue-by-urgency.csv",
+      "Urgency,Overdue\r\nEmergency,0\r\nHigh,2\r\nNormal,1\r\nLow,1\r\n",
+    );
   });
 
   it("lists buildings with open, overdue and on-time text", () => {
