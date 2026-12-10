@@ -3,6 +3,7 @@ import {
   assignSchema,
   canChangeVendor,
   canStillReopen,
+  canUndoStart,
   cancelSchema,
   makeRequestCreateSchema,
   makeScheduleSchema,
@@ -38,6 +39,7 @@ const WORKFLOW_ACTIONS = [
   "assign",
   "schedule",
   "start",
+  "undo-start",
   "resolve",
   "cancel",
   "reopen",
@@ -168,7 +170,7 @@ export const requestHandlers = [
     return HttpResponse.json(toDetail(db, found));
   }),
 
-  // POST /api/requests/:id/{triage|assign|schedule|start|resolve|cancel|reopen}
+  // POST /api/requests/:id/{triage|assign|schedule|start|undo-start|resolve|cancel|reopen}
   http.post(`${API}/requests/:id/:action`, async ({ params, request, cookies }) => {
     const user = sessionUser(cookies);
     if (!user) return unauthorized();
@@ -178,7 +180,9 @@ export const requestHandlers = [
     const db = getDb();
     const found = db.requests.find((item) => item.id === params.id);
     if (!found || !can(user, "request:view", found)) return notFound("Request");
-    const denied = deny(user, `request:${action}` as Action, found);
+    // Undoing a start needs the same permission as starting.
+    const permission = action === "undo-start" ? "request:start" : `request:${action}`;
+    const denied = deny(user, permission as Action, found);
     if (denied) return denied;
 
     const body: unknown = await request.json().catch(() => ({}));
@@ -241,6 +245,18 @@ export const requestHandlers = [
         const next = to("request:start");
         if (!next) return invalidTransition(found, "started");
         return HttpResponse.json(record(found, { type: "started", actorId: user.id }, next));
+      }
+      case "undo-start": {
+        if (found.status !== "in_progress") return invalidTransition(found, "moved back");
+        if (!canUndoStart(found, user.id)) {
+          return conflict(
+            "UNDO_WINDOW_CLOSED",
+            "Only the person who marked it in progress can undo that, within a minute.",
+          );
+        }
+        return HttpResponse.json(
+          record(found, { type: "start_undone", actorId: user.id }, "scheduled"),
+        );
       }
       case "resolve": {
         const next = to("request:resolve");

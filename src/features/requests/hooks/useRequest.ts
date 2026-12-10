@@ -53,6 +53,7 @@ const DONE: Record<WorkflowInput["action"], string> = {
   assign: "assigned to a vendor",
   schedule: "scheduled",
   start: "marked in progress",
+  "undo-start": "moved back to scheduled",
   resolve: "resolved",
   cancel: "cancelled",
   reopen: "reopened",
@@ -69,6 +70,8 @@ function optimistic(request: RequestDetail, input: WorkflowInput): RequestDetail
       return { ...request, status: "scheduled", visitWindow: input.body };
     case "start":
       return { ...request, status: "in_progress" };
+    case "undo-start":
+      return { ...request, status: "scheduled" };
     case "resolve":
       return { ...request, status: "resolved", resolvedAt: new Date().toISOString() };
     case "cancel":
@@ -103,7 +106,7 @@ export function useWorkflowAction(request: RequestDetail) {
     );
   };
 
-  return useMutation({
+  const mutation = useMutation({
     mutationFn: (input: WorkflowInput) => runWorkflowAction(request.id, input),
     onMutate: async (input) => {
       await queryClient.cancelQueries({ queryKey: requestKeys.all });
@@ -133,7 +136,14 @@ export function useWorkflowAction(request: RequestDetail) {
     onSuccess: (updated, input) => {
       queryClient.setQueryData(detailKey, updated);
       patchLists(updated);
-      toast({ title: `${updated.number} ${DONE[input.action]}`, tone: "success" });
+      toast({
+        title: `${updated.number} ${DONE[input.action]}`,
+        tone: "success",
+        ...(input.action === "start" && {
+          action: { label: "Undo", onAction: () => mutation.mutate({ action: "undo-start" }) },
+        }),
+      });
     },
   });
+  return mutation;
 }

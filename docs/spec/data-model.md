@@ -13,7 +13,7 @@ Status      = 'new' | 'triaged' | 'scheduled' | 'in_progress' | 'resolved' | 'ca
 Location    = 'kitchen' | 'bathroom' | 'bedroom' | 'living_room' | 'entry' | 'laundry' | 'balcony' | 'other'
 TimeSlot    = 'morning' | 'afternoon' | 'evening'   // 08–12, 12–17, 17–20 building-local
 TimelineEventType = 'created' | 'triaged' | 'vendor_assigned' | 'scheduled' | 'rescheduled'
-                  | 'started' | 'resolved' | 'note' | 'cancelled' | 'reopened'   // last two P1/P2
+                  | 'started' | 'start_undone' | 'resolved' | 'note' | 'cancelled' | 'reopened'   // last two P1/P2
 ```
 
 Display labels: Plumbing · Electrical · Heating & cooling · Appliance · Doors & locks · Pests · General repair. Urgency: Emergency · High · Normal · Low. Status: New · Triaged · Scheduled · In progress · Resolved · Cancelled. Status and urgency badges always show a text label (and may add an icon) and never rely on colour alone.
@@ -121,6 +121,7 @@ new ──triage──▶ triaged ──schedule──▶ scheduled ──start�
 | triaged → scheduled | `request:schedule` | Coordinator | `vendorId` set; valid window | `scheduled` (meta.visitWindow) |
 | scheduled → scheduled | `request:schedule` | Coordinator | new valid window | `rescheduled` |
 | scheduled → in_progress | `request:start` | Coordinator | none | `started` |
+| in_progress → scheduled | `request:start` (undo) | Coordinator who started it | latest event is their own `started`, ≤60s ago, else 409 `UNDO_WINDOW_CLOSED` | `start_undone` |
 | in_progress → resolved | `request:resolve` | Coordinator | resolution note required | `resolved` (note); sets `resolvedAt` |
 | new → cancelled | `request:cancel` | Resident (own request) | optional reason; leaves open counts | `cancelled` (note) |
 | resolved → in_progress | `request:reopen` | Resident (own unit) / Coordinator | reason required; ≤7 days after resolvedAt, else 409 `REOPEN_WINDOW_CLOSED`; clears resolvedAt | `reopened` (note) |

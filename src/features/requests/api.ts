@@ -43,6 +43,7 @@ export type WorkflowInput =
   | { action: "assign"; body: { vendorId: string; reason?: string } }
   | { action: "schedule"; body: VisitWindow }
   | { action: "start"; body?: undefined }
+  | { action: "undo-start"; body?: undefined }
   | { action: "resolve"; body: { resolutionNote: string } }
   | { action: "cancel"; body: { reason?: string } }
   | { action: "reopen"; body: { reason: string } };

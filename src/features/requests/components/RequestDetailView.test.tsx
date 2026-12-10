@@ -1,4 +1,5 @@
 import { http, HttpResponse } from "msw";
+import { useToastStore } from "@/components/ui/toast/toast-store";
 import { getDb } from "@/mocks/db";
 import { server } from "@/mocks/node";
 import { sessionKeys } from "@/features/session/api";
@@ -23,6 +24,8 @@ async function openDetail(id: string, as = "coordinator", buildingId?: string) {
   });
   return view;
 }
+
+afterEach(() => act(() => useToastStore.setState({ toasts: [] })));
 
 describe("RequestDetailView", () => {
   it("shows details to the resident, with cancel as the only action", async () => {
@@ -218,6 +221,37 @@ describe("RequestDetailView", () => {
         .getAllByRole("button")
         .map((button) => button.textContent),
     ).toEqual(["Reopen"]);
+  });
+
+  it("undoes Mark in progress from the toast, back to scheduled", async () => {
+    const { user } = await openDetail("req_023");
+    await user.click(screen.getByRole("button", { name: "Mark in progress" }));
+    expect(await screen.findByText("KW-1023 marked in progress")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect(await screen.findByText("KW-1023 moved back to scheduled")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Mark in progress" })).toBeInTheDocument();
+    await waitFor(() => expect(timelineItems().at(-1)).toHaveTextContent("Start undone"));
+  });
+
+  it("explains when the undo window has closed", async () => {
+    server.use(
+      http.post("*/api/requests/:id/undo-start", () =>
+        HttpResponse.json(
+          {
+            title: "Conflict",
+            status: 409,
+            code: "UNDO_WINDOW_CLOSED",
+            detail: "Too late to undo.",
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    const { user } = await openDetail("req_023");
+    await user.click(screen.getByRole("button", { name: "Mark in progress" }));
+    await user.click(await screen.findByRole("button", { name: "Undo" }));
+    expect(await screen.findByText("Too late to undo.")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Resolve" })).toBeInTheDocument();
   });
 
   it("patches only list fields into cached request lists", async () => {
