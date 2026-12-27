@@ -53,6 +53,8 @@ Status and hand-off notes. Update this file at the end of each work session.
 
 - Dashboard CSV export (5.4): every `ChartPanel` has a "Download CSV" icon button (`Download <title> as CSV`) that saves its table rows, client side, so no contract change. `src/lib/csv.ts` builds RFC 4180 CSV (CRLF, quoting, a `'` before formula-like text) and saves it with a UTF-8 BOM; table cells are now `string | number`. Cypress reads the file from `cypress/downloads` (git-ignored).
 
+- Web Vitals: `WebVitals` in the root layout sends LCP, INP and CLS through `src/lib/web-vitals.ts` (same plug-in shape as `reportError`). Paths are reduced to route shapes (`/requests/[id]`), and nothing is sent unless `NEXT_PUBLIC_VITALS_URL` is set.
+
 **Next:**
 
 - The queue already renders as cards below `md` (6.4).
