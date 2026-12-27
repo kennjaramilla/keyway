@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { themeScript } from "@/components/theme/theme";
 import { Providers } from "./providers";
+import { WebVitals } from "./web-vitals";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -24,6 +25,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full">
         {/* Pre-paint theme; in body because Cypress injects into head. */}
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <WebVitals />
         <Providers>{children}</Providers>
       </body>
     </html>
